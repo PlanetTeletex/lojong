@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lojong</title>
+<meta name="description" content="A daily companion for the seven points of mind training: the day's slogan, an evening note, a contemplation timer.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" id="meta-theme" content="#e9e1d0">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lojong">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/*
+VOICE   quiet, unhurried; a practice instrument, not a tracker
+IDEA    a pecha page on a thangka-pigment ground: one line at a time, read slowly
+PICTURE the day's slogan on bare paper; in Contemplation the dial with its interrupted ring of marks
+COLOUR  paper, maroon, lapis, saffron, gold — sparingly; night is lapis-black with the same pigments
+TYPE    Spectral for what is read, Alegreya Sans + Alegreya Sans SC for controls and labels
+*/
+:root{
+  font-size:clamp(0.95em, 0.95em + 0.3vw, 1.25em);
+  -webkit-text-size-adjust:100%;
+  --gutter:clamp(16px, 4.4vw, 1.9rem);
+  color-scheme:light;
+  --paper:#e9e1d0;  --surface:#f4efe3;  --surface-sunk:#e2d9c5;
+  --ink:#2b2320;    --ink-soft:#6d5f52; --ink-faint:#8e8271;
+  --maroon:#7a1f2b; --lapis:#22417a;    --saffron:#c4651a;  --gold:#a9801f;
+  --rule:#cdc1a8;   --rule-soft:#dbd1bc;
+  --btn-fg:#f6f1e6; --knot-halo:#e9e1d0; --focus:#22417a;
+  --serif:"Spectral","Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:"Alegreya Sans","Gill Sans","Gill Sans MT","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --sc:"Alegreya Sans SC","Alegreya Sans","Gill Sans","Segoe UI",Arial,sans-serif;
+  --tib:"Noto Serif Tibetan","Noto Sans Tibetan",Kailasa,"Microsoft Himalaya",Jomolhari,serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#131923;  --surface:#1a212e;  --surface-sunk:#10161f;
+    --ink:#e8ddc7;    --ink-soft:#a99d89; --ink-faint:#8b8272;
+    --maroon:#d4838c; --lapis:#8fb0e2;    --saffron:#e0a45c;  --gold:#d2ac58;
+    --rule:#2c3647;   --rule-soft:#232c3b;
+    --btn-fg:#131923; --knot-halo:#131923; --focus:#8fb0e2;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#131923;  --surface:#1a212e;  --surface-sunk:#10161f;
+  --ink:#e8ddc7;    --ink-soft:#a99d89; --ink-faint:#8b8272;
+  --maroon:#d4838c; --lapis:#8fb0e2;    --saffron:#e0a45c;  --gold:#d2ac58;
+  --rule:#2c3647;   --rule-soft:#232c3b;
+  --btn-fg:#131923; --knot-halo:#131923; --focus:#8fb0e2;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.55 var(--sans)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:44rem;margin-inline:auto;padding-inline:var(--gutter)}
+
+/* masthead */
+.mast{padding-top:env(safe-area-inset-top,0px)}
+.mast .wrap{display:flex;align-items:center;gap:.7rem;padding-block:.85rem .7rem}
+.knot{color:var(--gold);flex:none;display:block}
+.mast .knot{width:2.2rem;height:2.2rem}
+.brand{flex:1}
+.brand b{display:block;font:400 1.35rem/1.1 var(--serif);letter-spacing:.01em}
+.brand small{display:block;font:500 .85rem/1.3 var(--sc);color:var(--ink-faint)}
+.theme-btn{font:500 .9rem/1 var(--sc);min-height:2.75rem;padding:0 .95rem;border:1px solid var(--rule);border-radius:999px;background:transparent;color:var(--ink-soft)}
+.theme-btn[aria-pressed="true"]{color:var(--lapis);border-color:var(--lapis)}
+
+/* tab bar */
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-block:1px solid var(--rule)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tab{min-width:0;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:.8rem .15rem .7rem;font:500 1rem/1.15 var(--sc);color:var(--ink-soft);text-align:center}
+.tab[aria-selected="true"]{color:var(--maroon);border-bottom-color:var(--gold)}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]:hover{color:var(--maroon)}
+
+.view{padding-block:1.8rem 4.5rem}
+.eyebrow{font:500 .85rem/1.3 var(--sc);color:var(--saffron);letter-spacing:.02em;margin:0 0 .9rem}
+
+/* today */
+.slogan{font:300 clamp(1.72rem, 1.4rem + 1.6vw, 2.6rem)/1.17 var(--serif);margin:0 0 1.1rem;text-wrap:balance}
+.num{color:var(--maroon);font:500 .42em/1 var(--sans);font-variant-numeric:tabular-nums;vertical-align:.95em;margin-right:.4em}
+.gloss{font:400 1.06rem/1.62 var(--serif);color:var(--ink-soft);margin:0 0 .9rem;max-width:36rem}
+.pointline{display:block;background:none;border:0;padding:.45rem 0;min-height:2.75rem;text-align:left;font:400 .95rem/1.4 var(--sans);color:var(--ink-soft);text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:.22em}
+.pointline:hover{color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.3rem 0 0}
+.btn{min-height:2.75rem;padding:.45rem 1.15rem;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font:500 1rem/1.2 var(--sans)}
+.btn:hover{border-color:var(--ink-faint)}
+.btn:active{border-color:var(--lapis);color:var(--lapis)}
+.linkbtn{background:none;border:0;padding:.4rem 0;min-height:2.75rem;font:400 .95rem/1.3 var(--sans);color:var(--ink-soft);text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:.22em}
+.linkbtn:hover{color:var(--ink)}
+.evening{margin-top:2.6rem;padding-top:1.7rem;border-top:1px solid var(--rule)}
+.prompt{display:block;font:italic 300 1.3rem/1.3 var(--serif);margin:0 0 .8rem}
+textarea{display:block;width:100%;min-height:7.5rem;resize:vertical;padding:.75rem .9rem;border:1px solid var(--rule);border-radius:.5rem;background:var(--surface);color:var(--ink);font:400 1rem/1.5 var(--sans)}
+textarea:focus-visible{outline-offset:1px}
+.notebar{display:flex;flex-wrap:wrap;align-items:center;gap:0 1.2rem;margin-top:.35rem}
+.kept{font:500 .85rem/1 var(--sc);color:var(--ink-faint);opacity:0;transition:opacity .6s ease;margin-right:auto;min-width:3rem}
+.kept.on{opacity:1}
+.past{margin-top:1.6rem}
+.past h3{font:500 .85rem/1.3 var(--sc);color:var(--saffron);letter-spacing:.02em;margin:0 0 .4rem}
+.past ol{list-style:none;margin:0;padding:0}
+.past li{padding:.7rem 0;border-top:1px solid var(--rule-soft)}
+.past time{display:block;font:500 .85rem/1.3 var(--sc);color:var(--ink-faint)}
+.past p{margin:.15rem 0 0;font:400 1rem/1.55 var(--serif);white-space:pre-wrap;overflow-wrap:anywhere}
+.vault{margin-top:.6rem;padding:1rem;background:var(--surface-sunk);border-radius:.5rem}
+.vault p{margin:0 0 .6rem;font-size:.95rem;color:var(--ink-soft)}
+.vault textarea{min-height:9rem;font-size:1rem}
+.vault .actions{margin-top:.7rem}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer}
+.filebtn:focus-within{outline:2px solid var(--focus);outline-offset:3px}
+.vmsg{font-size:.95rem;color:var(--ink-soft);margin:.6rem 0 0;min-height:1.4em}
+
+/* contemplation */
+.contemplate{text-align:center}
+.csl{font:400 clamp(1.15rem, 1rem + .9vw, 1.6rem)/1.3 var(--serif);margin:0 auto;max-width:30rem;text-wrap:balance;transition:font-size .9s ease}
+body.sitting .csl{font-size:clamp(1.4rem, 1.2rem + 1.1vw, 1.95rem)}
+.hair{border:0;border-top:1px solid var(--rule);width:4.5rem;margin:1.7rem auto}
+.ch{font:400 1.35rem/1.2 var(--serif);margin:0 0 .35rem}
+.cline{font:italic 400 1rem/1.5 var(--serif);color:var(--ink-soft);margin:0 auto;max-width:26rem}
+.ring{--r:clamp(125px, 35vw, 158px);--d:clamp(2.9rem, 9vw, 3.3rem);position:relative;width:calc(2 * var(--r) + 4rem);max-width:100%;aspect-ratio:1/1;margin:-3rem auto 0}
+.dial{position:absolute;left:50%;top:50%;width:calc(2 * (var(--r) - 3.5rem));aspect-ratio:1/1;transform:translate(-50%,-50%)}
+.dial svg{display:block;width:100%;height:100%}
+.track{stroke:var(--rule)}
+.arc{stroke:var(--gold);transition:stroke-dashoffset .3s linear}
+.readout{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:74%;padding:.4rem 0;background:none;border:0;border-radius:.5rem;color:var(--ink)}
+.readout .t{display:block;font:300 2.05rem/1 var(--serif);font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum","lnum"}
+.readout .h{display:block;margin-top:.35rem;font:500 .8rem/1 var(--sc);color:var(--ink-faint)}
+.minin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:5.2rem;padding:.35rem .4rem;text-align:center;border:1px solid var(--lapis);border-radius:.4rem;background:var(--surface);color:var(--ink);font:300 1.7rem/1 var(--serif);font-variant-numeric:tabular-nums lining-nums}
+.minlab{position:absolute;left:50%;top:calc(50% + 1.9rem);transform:translateX(-50%);font:500 .8rem/1 var(--sc);color:var(--ink-faint);white-space:nowrap}
+.mark{--a:0deg;position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d) / -2) 0 0 calc(var(--d) / -2);transform:rotate(var(--a)) translateY(calc(-1 * var(--r))) rotate(calc(-1 * var(--a)));display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--rule);background:var(--surface);color:var(--ink-soft)}
+.mark svg{width:48%;height:48%;display:block}
+.mark:hover{border-color:var(--ink-faint)}
+.mark.go{--a:180deg;width:calc(var(--d) * 1.18);height:calc(var(--d) * 1.18);margin:calc(var(--d) * -.59) 0 0 calc(var(--d) * -.59);background:var(--maroon);border-color:var(--maroon);color:var(--btn-fg)}
+.mark.bell{--a:128.6deg}
+.mark.reset{--a:231.4deg}
+.mark.bell[aria-pressed="true"]{color:var(--lapis);border-color:var(--lapis)}
+.mark.bell .slash{display:none}
+.mark.bell[aria-pressed="false"] .slash{display:inline}
+.bellstate{font:500 .85rem/1.3 var(--sc);color:var(--ink-faint);margin:.5rem 0 0}
+.mast,.tabs,.ch,.cline,.mark.bell,.mark.reset,.bellstate{transition:opacity .9s ease}
+body.sitting :is(.mast,.tabs,.ch,.cline,.mark.bell,.mark.reset,.bellstate){opacity:.25}
+
+/* seven points */
+.search{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem}
+.search input{flex:1 1 13rem;min-height:2.9rem;padding:.5rem 1rem;border:1px solid var(--rule);border-radius:999px;background:var(--surface);color:var(--ink);font:400 1rem/1.3 var(--sans)}
+.search input:focus-visible{outline-offset:1px}
+.count{font:500 .85rem/1.3 var(--sc);color:var(--ink-faint)}
+.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--tabs-h, 3rem));z-index:4;display:flex;justify-content:space-between;margin:1rem 0 0;padding:.1rem 0;background:var(--paper);border-bottom:1px solid var(--rule-soft)}
+.rail a{display:grid;place-items:center;min-width:2.75rem;min-height:2.75rem;font:400 1.3rem/1 var(--tib);color:var(--ink-soft);text-decoration:none;border-radius:.4rem}
+.rail a:hover{color:var(--maroon)}
+.point{margin-top:2.5rem;scroll-margin-top:calc(var(--tabs-h, 3rem) + 4rem)}
+.phead{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:1rem;align-items:start}
+.ptib{grid-row:span 2;font:400 2.3rem/1.1 var(--tib);color:var(--gold);min-width:2rem;text-align:center}
+.pkick{font:500 .85rem/1.3 var(--sc);color:var(--saffron);letter-spacing:.02em;margin:.3rem 0 .15rem}
+.ptitle{font:400 1.3rem/1.25 var(--serif);margin:0;text-wrap:balance}
+.glabel{font:500 .9rem/1.3 var(--sc);color:var(--ink-faint);margin:1.5rem 0 .1rem}
+.rows{list-style:none;margin:.9rem 0 0;padding:0}
+.row{display:grid;grid-template-columns:2.1rem minmax(0,1fr);column-gap:.6rem;width:100%;padding:.85rem .4rem .85rem .3rem;background:none;border:0;border-top:1px solid var(--rule-soft);text-align:left;color:inherit}
+.row:hover{background:var(--surface)}
+.row[aria-current="true"]{background:var(--surface);box-shadow:inset 2px 0 0 var(--lapis)}
+.rn{grid-row:span 2;padding-top:.25rem;color:var(--maroon);font:500 .95rem/1.2 var(--sans);font-variant-numeric:tabular-nums;text-align:right}
+.rs{font:400 1.12rem/1.35 var(--serif)}
+.rnote{margin-top:.2rem;font:400 .97rem/1.5 var(--sans);color:var(--ink-soft)}
+.colophon{margin-top:3.5rem;padding-top:1.8rem;border-top:1px solid var(--rule);text-align:center;color:var(--ink-faint);font:400 .95rem/1.6 var(--serif)}
+.colophon .knot{width:2rem;height:2rem;margin:0 auto .9rem}
+.colophon p{max-width:32rem;margin:0 auto}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <svg class="knot" id="knot-top" viewBox="0 0 200 200" aria-hidden="true"></svg>
+    <div class="brand"><b>Lojong</b><small>blo sbyong · mind training</small></div>
+    <button id="theme" class="theme-btn" type="button" aria-pressed="false" title="Dark theme">Dark</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabbar" aria-label="Views">
+  <div class="wrap" role="tablist" aria-label="Views">
+    <button class="tab" role="tab" type="button" id="tab-today" data-v="today" aria-controls="view-today" aria-selected="true" tabindex="0">Today</button>
+    <button class="tab" role="tab" type="button" id="tab-practice" data-v="practice" aria-controls="view-practice" aria-selected="false" tabindex="-1">Contem&shy;plation</button>
+    <button class="tab" role="tab" type="button" id="tab-points" data-v="points" aria-controls="view-points" aria-selected="false" tabindex="-1">Seven Points</button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="view" id="view-today" role="tabpanel" aria-labelledby="tab-today" tabindex="-1">
+    <p class="eyebrow" id="t-eyebrow">Today</p>
+    <h1 class="slogan"><span class="num" id="t-num">1</span><span id="t-text">First, train in the preliminaries.</span></h1>
+    <p class="gloss" id="t-gloss"></p>
+    <button class="pointline" id="t-point" type="button" title="Show among the Seven Points"></button>
+    <div class="actions">
+      <button class="btn" id="t-draw" type="button">Random slogan</button>
+      <button class="btn" id="t-back" type="button" hidden>Today's slogan</button>
+    </div>
+    <button class="linkbtn" id="t-anchor" type="button" hidden>Continue the cycle from this slogan</button>
+
+    <div class="evening">
+      <p class="eyebrow">In the evening</p>
+      <label class="prompt" for="t-note">Where did it meet you today?</label>
+      <textarea id="t-note" spellcheck="true" autocomplete="off"></textarea>
+      <div class="notebar">
+        <span class="kept" id="t-kept" role="status" aria-live="polite"></span>
+        <button class="linkbtn" id="t-backup" type="button" aria-expanded="false" aria-controls="t-vault">Back up notes</button>
+        <button class="linkbtn" id="t-restore" type="button" aria-expanded="false" aria-controls="t-vault">Restore notes</button>
+      </div>
+      <div class="vault" id="t-vault" hidden>
+        <p id="t-vhelp"></p>
+        <label class="vh" for="t-vtext" id="t-vlabel">Notes backup</label>
+        <textarea id="t-vtext" spellcheck="false" autocomplete="off"></textarea>
+        <div class="actions">
+          <button class="btn" id="t-vgo" type="button">Copy</button>
+          <button class="btn" id="t-vfile" type="button">Save as file</button>
+          <label class="btn filebtn" id="t-vpickwrap">Choose file<input class="vh" id="t-vpick" type="file" accept="application/json,.json,.txt"></label>
+          <button class="btn" id="t-vclose" type="button">Close</button>
+        </div>
+        <p class="vmsg" id="t-vmsg" role="status" aria-live="polite"></p>
+      </div>
+      <div class="past" id="t-past" hidden>
+        <h3>When this one last came round</h3>
+        <ol id="t-pastlist"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="view contemplate" id="view-practice" role="tabpanel" aria-labelledby="tab-practice" tabindex="-1" hidden>
+    <p class="eyebrow">Sitting with</p>
+    <p class="csl"><span class="num" id="c-num">1</span><span id="c-text">First, train in the preliminaries.</span></p>
+    <hr class="hair">
+    <h2 class="ch">Contemplation</h2>
+    <p class="cline">Hold the slogan loosely. When the mind wanders, begin again.</p>
+    <div class="ring">
+      <div class="dial">
+        <svg viewBox="0 0 140 140" aria-hidden="true">
+          <circle class="track" cx="70" cy="70" r="62" fill="none" stroke-width="2"/>
+          <circle class="arc" id="c-arc" cx="70" cy="70" r="62" fill="none" stroke-width="3.2" stroke-linecap="round" transform="rotate(-90 70 70)"/>
+        </svg>
+        <button class="readout" id="c-readout" type="button"><span class="t" id="c-time">10:00</span><span class="h" id="c-hint">tap to set</span></button>
+        <label class="vh" for="c-min">Sitting length in minutes, 1 to 180</label>
+        <input class="minin" id="c-min" type="number" inputmode="numeric" min="1" max="180" step="1" hidden>
+        <span class="minlab" id="c-minlab" hidden>minutes</span>
+      </div>
+      <button class="mark go" id="c-go" type="button" aria-label="Start sitting" title="Start sitting">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="c-goglyph" fill="currentColor" d="M8.2 5.2v13.6L19 12z"/></svg>
+      </button>
+      <button class="mark bell" id="c-bell" type="button" aria-pressed="true" aria-label="Bell on — tap to silence" title="Bell on — tap to silence">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <path d="M3.5 9.5h17"/>
+          <path d="M5 10.2c.9 4 3.6 6.3 7 6.3s6.1-2.3 7-6.3"/>
+          <path d="M9 19h6"/>
+          <path class="slash" d="M4.5 4.5l15 15"/>
+        </svg>
+      </button>
+      <button class="mark reset" id="c-reset" type="button" aria-label="Reset the clock" title="Reset the clock">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18.5 12A6.5 6.5 0 1 1 16.6 7.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M18.3 9 14.1 8.4 17.7 4.6z" fill="currentColor"/>
+        </svg>
+      </button>
+    </div>
+    <p class="bellstate" id="c-bellstate">Bell on</p>
+    <p class="vh" id="c-status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="view" id="view-points" role="tabpanel" aria-labelledby="tab-points" tabindex="-1" hidden>
+    <div class="search">
+      <label class="vh" for="p-q">Search the 59 slogans</label>
+      <input id="p-q" type="search" placeholder="Search slogans, notes or a number" autocomplete="off" spellcheck="false">
+      <span class="count" id="p-count" role="status" aria-live="polite"></span>
+    </div>
+    <nav class="rail" id="p-rail" aria-label="The seven points"></nav>
+    <div id="points-list"></div>
+    <footer class="colophon">
+      <svg class="knot" id="knot-foot" viewBox="0 0 200 200" aria-hidden="true"></svg>
+      <p>The seven points were set down by Chekawa Yeshe Dorje (1102–1176), drawing on the instructions Atisha brought from Suvarnadvipa to Tibet. The slogans appear in their familiar English wording; the commentary under each is a plain practice note, not a translation of any classical commentary.</p>
+    </footer>
+  </section>
+</main>
+
+<script>
+{
+/* ---------- content, verbatim ---------- */
+const POINTS = [
+ {k:"One", t:"༡", title:"The preliminaries, which are the basis for dharma practice", g:[{l:"", s:[
+  [1,"First, train in the preliminaries.","Before anything exotic, sit with the four reminders: this life is rare, death is certain, actions carry consequences, chasing comfort never finishes. They are the ground the rest stands on."]
+ ]}]},
+ {k:"Two", t:"༢", title:"The main practice, which is training in bodhichitta", g:[
+  {l:"Absolute bodhichitta", s:[
+  [2,"Regard all dharmas as dreams.","The argument, the deadline, the mood — vivid, and with nothing solid inside. Hold experience the way you hold a dream you are still having."],
+  [3,"Examine the nature of unborn awareness.","Look straight at the mind that is looking. No shape, no location, no owner turns up — and nothing was ever manufactured."],
+  [4,"Self-liberate even the antidote.","Don't turn emptiness into one more thing to hold. The remedy dissolves along with what it treated."],
+  [5,"Rest in the nature of alaya, the essence.","Drop the running commentary. Let the mind settle back into its own ground, before the sorting into good and bad begins."],
+  [6,"In postmeditation, be a child of illusion.","Off the cushion, move through the day knowing the show is a show. Play your part wholeheartedly and lightly."]
+  ]},
+  {l:"Relative bodhichitta", s:[
+  [7,"Sending and taking should be practiced alternately. These two should ride the breath.","Tonglen: breathe in what hurts, breathe out relief. Let the breath do the carrying instead of manufacturing a feeling."],
+  [8,"Three objects, three poisons, three seeds of virtue.","Attraction, aversion, indifference — notice which one arises toward whatever you meet. Each one caught in the act becomes the seed of its opposite."],
+  [9,"In all activities, train with slogans.","Keep one slogan in your pocket and let ordinary moments trigger it: the queue, the inbox, the stairs."],
+  [10,"Begin the sequence of sending and taking with yourself.","Take on your own pain first, honestly. Compassion that steps over you is usually a performance."]
+  ]}]},
+ {k:"Three", t:"༣", title:"Transformation of bad circumstances into the path of enlightenment", g:[{l:"", s:[
+  [11,"When the world is filled with evil, transform all mishaps into the path of bodhi.","When conditions turn against you, that is the material — not an interruption of the practice."],
+  [12,"Drive all blames into one.","Trace the suffering back to self-protection rather than to whoever you think caused it. Not self-blame; just looking where you have leverage."],
+  [13,"Be grateful to everyone.","Whoever irritates you is showing you exactly where your training is. Difficult people are the curriculum."],
+  [14,"Seeing confusion as the four kayas is unsurpassable shunyata protection.","Examine a confused thought closely: no birthplace, no dwelling, no destination. Seeing that is the protection."],
+  [15,"Four practices are the best of methods.","Gather merit, lay down old harm, feed the obstacles, ask for help. Four plain moves for a hard day."],
+  [16,"Whatever you meet unexpectedly, join with meditation.","The unplanned interruption is the practice. Meet it before deciding whether it should have happened."]
+ ]}]},
+ {k:"Four", t:"༤", title:"Showing the utilization of practice in one's whole life", g:[{l:"", s:[
+  [17,"Practice the five strengths, the condensed heart instructions.","Resolve, familiarity, positive seed, reproach, aspiration: intention set, habit built, goodness planted, self-deception named, direction renewed."],
+  [18,"The mahayana instruction for ejection of consciousness at death is the five strengths: how you conduct yourself is important.","The same five carry you through dying. How you meet endings, the small ones included, is the rehearsal."]
+ ]}]},
+ {k:"Five", t:"༥", title:"Evaluation of mind training", g:[{l:"", s:[
+  [19,"All dharma agrees at one point.","Every teaching aims at the same target: less self-clinging. If a practice is inflating you, it is being misused."],
+  [20,"Of the two witnesses, hold the principal one.","Others see your behaviour; only you see your motive. Trust that witness and stop auditioning."],
+  [21,"Always maintain only a joyful mind.","Not pretending things are fine — the buoyancy of no longer having to defend yourself."],
+  [22,"If you can practice even when distracted, you are well trained.","The measure isn't a good session. It's whether the training shows up when you are rushed, tired and provoked."]
+ ]}]},
+ {k:"Six", t:"༦", title:"Disciplines of mind training", g:[{l:"", s:[
+  [23,"Always abide by the three basic principles.","Keep your commitments, stay inside the bounds of decency, develop patience. Unglamorous, and the entire foundation."],
+  [24,"Change your attitude, but remain natural.","Turn the mind around inwardly without advertising it. No new persona, no special voice."],
+  [25,"Don't talk about injured limbs.","Leave other people's flaws and misfortunes alone — in speech, and in the commentary running in your head."],
+  [26,"Don't ponder others.","Mind your own faults. Auditing everyone else is the most comfortable way to avoid practicing."],
+  [27,"Work with the greatest defilements first.","Go after the strongest habit, the one you least want to look at, instead of tidying the easy edges."],
+  [28,"Abandon any hope of fruition.","Practice without keeping score. Waiting for results quietly turns the training into another acquisition."],
+  [29,"Abandon poisonous food.","A good action done to reinforce your self-image is laced. Learn the flavour."],
+  [30,"Don't be so predictable.","Don't hold grudges on a schedule or return injuries out of habit. Let your reactions stop running themselves."],
+  [31,"Don't malign others.","Don't use your sharpness to make someone smaller, however good the line is."],
+  [32,"Don't wait in ambush.","Don't save up an injury for the moment when paying it back is safe."],
+  [33,"Don't bring things to a painful point.","Don't push until someone is humiliated. Winning that way costs more than losing."],
+  [34,"Don't transfer the ox's load to the cow.","Don't offload what is yours onto someone with less room to refuse it."],
+  [35,"Don't try to be the fastest.","Don't compete for position — least of all in practice, where the prize is imaginary."],
+  [36,"Don't act with a twist.","Don't do the decent thing in order to be seen doing it, or to come out ahead later."],
+  [37,"Don't make gods into demons.","Don't let the training become the source of your arrogance. That turns the medicine sour."],
+  [38,"Don't seek others' pain as the limbs of your own happiness.","Never build your gain on someone else's loss — not quietly, not even in wishes."]
+ ]}]},
+ {k:"Seven", t:"༧", title:"Guidelines of mind training", g:[{l:"", s:[
+  [39,"All activities should be done with one intention.","Let a single motivation — benefit — run through eating, working, commuting, resting."],
+  [40,"Correct all wrongs with one intention.","When things go wrong, meet them with that same intention instead of inventing a fresh strategy each time."],
+  [41,"Two activities: one at the beginning, one at the end.","Set the motivation on waking; look honestly at the day before sleep. A frame that holds everything between."],
+  [42,"Whichever of the two occurs, be patient.","Fortune or ruin, praise or blame — keep walking at the same pace."],
+  [43,"Observe these two, even at the risk of your life.","Your general ethics, and your particular commitment to this training. Protect both."],
+  [44,"Train in the three difficulties.","It is hard to catch a reaction, hard to turn it, hard to keep turning it. Naming the three makes each one workable."],
+  [45,"Take on the three principal causes.","A teacher, a workable practice, and the conditions to do it. If you have these, don't squander them."],
+  [46,"Pay heed that the three never wane.","Appreciation for what taught you, enthusiasm for the training, and care in how you behave."],
+  [47,"Keep the three inseparable.","Body, speech and mind pointed the same way — not practicing with the mind while the mouth does something else."],
+  [48,"Train without bias in all areas. It is crucial to always do this pervasively and wholeheartedly.","Not only with the people who are easy. A practice with exceptions is just a preference."],
+  [49,"Always meditate on whatever provokes resentment.","Turn toward the person or the memory you would rather route around. That is where the training bites."],
+  [50,"Don't be swayed by external circumstances.","Don't let the practice depend on a quiet room and a good mood."],
+  [51,"This time, practice the main points.","Of everything you could do with this life, do the essential thing: work with your mind, benefit others."],
+  [52,"Don't misinterpret.","Patience, compassion, joy and aspiration can all be counterfeited. Check which version you are running."],
+  [53,"Don't vacillate.","Stop relitigating whether to practice. The deliberation is more tiring than the practice."],
+  [54,"Train wholeheartedly.","Half measures keep the exit open. Commit, and the energy arrives."],
+  [55,"Liberate yourself by examining and analyzing.","Keep investigating your own mind instead of accepting the flattering account of it."],
+  [56,"Don't wallow in self-pity.","Self-pity feels like honesty and works like a wall."],
+  [57,"Don't be jealous.","Someone else's good fortune is not subtracted from yours. Envy only adds a second loss."],
+  [58,"Don't be frivolous.","Don't burn your attention on distraction when something real is being asked of you."],
+  [59,"Don't expect applause.","Do it because it needs doing, then let go of waiting for the thank-you."]
+ ]}]}
+];
+const SL = [];
+POINTS.forEach((p, pi) => p.g.forEach(g => g.s.forEach(([n, s, note]) => SL.push({n, s, note, pi}))));
+const N = SL.length; // 59
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const root = document.documentElement;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches } catch (e) { return false } };
+const store = {
+  get(k){ try { return localStorage.getItem(k) } catch (e) { return null } },
+  set(k, v){ try { localStorage.setItem(k, v); return localStorage.getItem(k) === v } catch (e) { return false } }
+};
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const isYmd = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const dayNum = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d) / 864e5 };
+const todayStr = () => ymd(new Date());
+const indexFor = (start, today) => { const diff = Math.round(dayNum(today) - dayNum(start)); return ((diff % N) + N) % N };
+const localDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d) };
+const fmt = (d, o) => { try { return new Intl.DateTimeFormat(undefined, o).format(d) } catch (e) { return d.toDateString() } };
+
+/* ---------- the endless knot, generated ---------- */
+function knot(svg, {width = 9, halo = 14, reach = 10} = {}){
+  const gap = 22, span = 72, c = 100;
+  const pos = [c - 1.5 * gap, c - .5 * gap, c + .5 * gap, c + 1.5 * gap];
+  const lo = c - span, hi = c + span, r = gap / 2;
+  const two = el => `<g stroke="var(--knot-halo)" stroke-width="${width + halo}">${el}</g><g stroke="currentColor" stroke-width="${width}">${el}</g>`;
+  const rect = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ry="${r}"/>`;
+  let out = "";
+  out += two(rect(pos[0], lo, gap, hi - lo));
+  out += two(rect(pos[2], lo, gap, hi - lo));
+  out += two(rect(lo, pos[0], hi - lo, gap));
+  out += two(rect(lo, pos[2], hi - lo, gap));
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    if ((i + j) % 2 === 0) out += two(`<line x1="${pos[i]}" y1="${pos[j] - reach}" x2="${pos[i]}" y2="${pos[j] + reach}"/>`);
+  }
+  svg.innerHTML = `<g fill="none" stroke-linecap="butt">${out}</g>`;
+}
+knot($("knot-top"));
+knot($("knot-foot"));
+
+/* ---------- theme ---------- */
+const themeBtn = $("theme");
+const storedTheme = store.get("lojong.theme");
+if (storedTheme === "light" || storedTheme === "dark") root.setAttribute("data-theme", storedTheme);
+function isDark(){
+  const a = root.getAttribute("data-theme");
+  if (a === "dark") return true;
+  if (a === "light") return false;
+  try { return matchMedia("(prefers-color-scheme: dark)").matches } catch (e) { return false }
+}
+function paintTheme(){
+  const d = isDark();
+  themeBtn.setAttribute("aria-pressed", String(d));
+  themeBtn.title = d ? "Dark theme on — tap for light" : "Light theme on — tap for dark";
+  const m = document.getElementById("meta-theme");
+  if (m) m.setAttribute("content", d ? "#131923" : "#e9e1d0");
+}
+themeBtn.addEventListener("click", () => {
+  const next = isDark() ? "light" : "dark";
+  root.setAttribute("data-theme", next);
+  store.set("lojong.theme", next);
+  paintTheme();
+});
+try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintTheme) } catch (e) {}
+paintTheme();
+
+/* ---------- the cycle ---------- */
+const FIXED_START = "2026-01-01";
+let start = store.get("lojong.start");
+if (!isYmd(start)) {
+  const t = todayStr();
+  start = store.set("lojong.start", t) ? t : FIXED_START;
+}
+let today = todayStr();
+let todayIdx = indexFor(start, today);
+let shownIdx = todayIdx;
+let drawn = false;
+
+/* ---------- notes ---------- */
+function loadNotes(){
+  try {
+    const o = JSON.parse(store.get("lojong.notes") || "{}");
+    return o && typeof o === "object" && !Array.isArray(o) ? o : {};
+  } catch (e) { return {} }
+}
+let notes = loadNotes();
+const persistNotes = () => store.set("lojong.notes", JSON.stringify(notes));
+function writeEntry(n, d, t){
+  const key = String(n);
+  const list = (Array.isArray(notes[key]) ? notes[key] : []).filter(e => e && e.d !== d);
+  if (t.trim()) list.push({d, t});
+  list.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  if (list.length) notes[key] = list; else delete notes[key];
+  return persistNotes();
+}
+const entryFor = (n, d) => ((notes[String(n)] || []).find(e => e && e.d === d) || {}).t || "";
+
+const noteTa = $("t-note"), keptEl = $("t-kept");
+let pending = null, pendTimer = 0, keptTimer = 0, keptClear = 0;
+function kept(ok){
+  clearTimeout(keptTimer); clearTimeout(keptClear);
+  keptEl.textContent = ok ? "kept" : "not kept — this browser is not storing notes";
+  keptEl.classList.add("on");
+  keptTimer = setTimeout(() => {
+    keptEl.classList.remove("on");
+    keptClear = setTimeout(() => { keptEl.textContent = "" }, reduced() ? 0 : 700);
+  }, ok ? 1600 : 4000);
+}
+function flush(){
+  clearTimeout(pendTimer);
+  if (!pending) return;
+  const p = pending; pending = null;
+  kept(writeEntry(p.n, p.d, p.t));
+  renderPast();
+}
+noteTa.addEventListener("input", () => {
+  pending = {n: SL[shownIdx].n, d: todayStr(), t: noteTa.value};
+  clearTimeout(pendTimer);
+  pendTimer = setTimeout(flush, 700);
+});
+noteTa.addEventListener("blur", flush);
+addEventListener("pagehide", flush);
+
+function renderPast(){
+  const n = SL[shownIdx].n, t = todayStr();
+  const list = (notes[String(n)] || []).filter(e => e && e.d !== t && isYmd(e.d)).slice().reverse();
+  const ol = $("t-pastlist");
+  ol.textContent = "";
+  list.forEach(e => {
+    const li = document.createElement("li");
+    const tm = document.createElement("time");
+    tm.dateTime = e.d;
+    tm.textContent = fmt(localDate(e.d), {day: "numeric", month: "long", year: "numeric"});
+    const p = document.createElement("p");
+    p.textContent = e.t;
+    li.append(tm, p);
+    ol.append(li);
+  });
+  $("t-past").hidden = list.length === 0;
+}
+
+/* ---------- backup / restore as text ---------- */
+const vault = $("t-vault"), vtext = $("t-vtext"), vgo = $("t-vgo"), vmsg = $("t-vmsg");
+let vmode = "";
+function openVault(mode){
+  flush();
+  if (!vault.hidden && vmode === mode) { closeVault(); return }
+  vmode = mode;
+  vault.hidden = false;
+  vmsg.textContent = "";
+  $("t-backup").setAttribute("aria-expanded", String(mode === "backup"));
+  $("t-restore").setAttribute("aria-expanded", String(mode === "restore"));
+  if (mode === "backup") {
+    $("t-vhelp").textContent = "All your evening notes. Save them as a file, or copy the text and keep it somewhere safe.";
+    $("t-vlabel").textContent = "Notes backup";
+    vtext.readOnly = true;
+    vtext.value = JSON.stringify(notes, null, 1);
+    vgo.textContent = "Copy";
+    $("t-vfile").hidden = false; $("t-vpickwrap").hidden = true;
+    vtext.focus(); vtext.select();
+  } else {
+    $("t-vhelp").textContent = "Choose a backup file, or paste the text here. Its entries are merged with the notes already in this browser; for the same slogan and day, the pasted text wins.";
+    $("t-vlabel").textContent = "Paste a notes backup";
+    vtext.readOnly = false;
+    vtext.value = "";
+    vgo.textContent = "Restore";
+    $("t-vfile").hidden = true; $("t-vpickwrap").hidden = false;
+    vtext.focus();
+  }
+}
+function closeVault(){
+  vault.hidden = true; vmode = "";
+  $("t-backup").setAttribute("aria-expanded", "false");
+  $("t-restore").setAttribute("aria-expanded", "false");
+}
+$("t-backup").addEventListener("click", () => openVault("backup"));
+$("t-restore").addEventListener("click", () => openVault("restore"));
+$("t-vclose").addEventListener("click", closeVault);
+vgo.addEventListener("click", () => {
+  if (vmode === "backup") {
+    const fallback = () => { vtext.focus(); vtext.select(); vmsg.textContent = "Selected — copy it with your device's copy command." };
+    try {
+      navigator.clipboard.writeText(vtext.value).then(() => { vmsg.textContent = "Copied." }, fallback);
+    } catch (e) { fallback() }
+    return;
+  }
+  restoreFrom(vtext.value);
+});
+$("t-vfile").addEventListener("click", () => {
+  try {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(notes, null, 1)], {type: "application/json"}));
+    const a = document.createElement("a");
+    a.href = url; a.download = "lojong-notes-" + todayStr() + ".json";
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    vmsg.textContent = "Saved as " + a.download + ".";
+  } catch (e) { vmsg.textContent = "This browser wouldn't save a file — copy the text instead." }
+});
+$("t-vpick").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  f.text().then(t => { vtext.value = t; restoreFrom(t) }, () => { vmsg.textContent = "That file couldn't be read." });
+  e.target.value = "";
+});
+function restoreFrom(text){
+  let data;
+  try { data = JSON.parse(text) } catch (e) { vmsg.textContent = "That isn't a notes backup — it doesn't read as JSON."; return }
+  if (!data || typeof data !== "object" || Array.isArray(data)) { vmsg.textContent = "That isn't a notes backup."; return }
+  let count = 0, skipped = 0;
+  for (const [k, list] of Object.entries(data)) {
+    const n = Number(k);
+    if (!Number.isInteger(n) || n < 1 || n > N || !Array.isArray(list)) { skipped++; continue }
+    for (const e of list) {
+      if (e && isYmd(e.d) && typeof e.t === "string" && e.t.trim()) {
+        const cur = (Array.isArray(notes[String(n)]) ? notes[String(n)] : []).filter(x => x && x.d !== e.d);
+        cur.push({d: e.d, t: e.t});
+        cur.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+        notes[String(n)] = cur; count++;
+      } else skipped++;
+    }
+  }
+  const ok = persistNotes();
+  vmsg.textContent = count
+    ? `Restored ${count} ${count === 1 ? "entry" : "entries"}${skipped ? `, skipped ${skipped} that didn't fit` : ""}.${ok ? "" : " This browser isn't storing them, so they last only until the page closes."}`
+    : "Nothing in that text looked like a note.";
+  noteTa.value = entryFor(SL[shownIdx].n, todayStr());
+  renderPast();
+}
+
+/* ---------- Today ---------- */
+function setShown(idx, isDrawn){
+  flush();
+  shownIdx = idx;
+  drawn = isDrawn && idx !== todayIdx;
+  renderToday();
+}
+function renderToday(){
+  const s = SL[shownIdx], p = POINTS[s.pi];
+  $("t-eyebrow").textContent = drawn ? "Drawn · sit with this one" : "Today · " + fmt(new Date(), {day: "numeric", month: "long"});
+  $("t-num").textContent = s.n;
+  $("t-text").textContent = s.s;
+  $("t-gloss").textContent = s.note;
+  $("t-point").textContent = "Point " + p.k + " — " + p.title;
+  $("t-back").hidden = !drawn;
+  $("t-anchor").hidden = !drawn;
+  $("c-num").textContent = s.n;
+  $("c-text").textContent = s.s;
+  noteTa.value = entryFor(s.n, todayStr());
+  renderPast();
+  document.querySelectorAll(".row").forEach(r => {
+    if (Number(r.dataset.n) === s.n) r.setAttribute("aria-current", "true"); else r.removeAttribute("aria-current");
+  });
+}
+$("t-draw").addEventListener("click", () => {
+  let i = Math.floor(Math.random() * (N - 1));
+  if (i >= shownIdx) i++;
+  setShown(i, true);
+});
+$("t-back").addEventListener("click", () => setShown(todayIdx, false));
+$("t-anchor").addEventListener("click", () => {
+  const t = new Date();
+  const s = ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() - shownIdx));
+  if (store.set("lojong.start", s)) {
+    start = s;
+    todayIdx = indexFor(start, todayStr());
+    setShown(todayIdx, false);
+  }
+});
+$("t-point").addEventListener("click", () => {
+  clearSearch();
+  pendingScroll = SL[shownIdx].n;
+  go("points");
+});
+
+/* ---------- Seven Points ---------- */
+const words = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven"];
+$("p-rail").innerHTML = POINTS.map((p, i) => `<a href="#pt-${i + 1}" data-pt="${i + 1}" aria-label="Point ${words[i + 1]}">${p.t}</a>`).join("");
+$("points-list").innerHTML = POINTS.map((p, i) => `
+  <section class="point" id="pt-${i + 1}" aria-labelledby="pth-${i + 1}">
+    <div class="phead">
+      <span class="ptib" aria-hidden="true">${p.t}</span>
+      <p class="pkick">Point ${esc(p.k)}</p>
+      <h2 class="ptitle" id="pth-${i + 1}">${esc(p.title)}</h2>
+    </div>
+    ${p.g.map(g => `<div class="grp">
+      ${g.l ? `<h3 class="glabel">${esc(g.l)}</h3>` : ""}
+      <ol class="rows">${g.s.map(([n, s, note]) => `<li><button class="row" type="button" data-n="${n}"><span class="rn">${n}</span><span class="rs">${esc(s)}</span><span class="rnote">${esc(note)}</span></button></li>`).join("")}</ol>
+    </div>`).join("")}
+  </section>`).join("");
+
+const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’'`]/g, "");
+const hay = new Map(SL.map(x => [x.n, norm(x.s + " " + x.note)]));
+const qIn = $("p-q");
+function applySearch(){
+  const raw = qIn.value.trim(), q = norm(raw);
+  let c = 0;
+  document.querySelectorAll("#points-list li").forEach(li => {
+    const n = Number(li.firstElementChild.dataset.n);
+    const ok = !q || (/^\d+$/.test(q) ? n === Number(q) : hay.get(n).includes(q));
+    li.hidden = !ok;
+    if (ok) c++;
+  });
+  document.querySelectorAll("#points-list .grp").forEach(g => { g.hidden = !g.querySelector("li:not([hidden])") });
+  document.querySelectorAll("#points-list .point").forEach(p => { p.hidden = !p.querySelector("li:not([hidden])") });
+  $("p-count").textContent = q ? (c ? `${c} of ${N}` : "nothing found") : "";
+  $("p-rail").hidden = !!q;
+}
+function clearSearch(){ if (qIn.value) { qIn.value = ""; applySearch() } }
+qIn.addEventListener("input", applySearch);
+$("p-rail").addEventListener("click", e => {
+  const a = e.target.closest("a[data-pt]");
+  if (!a) return;
+  e.preventDefault();
+  const sec = $("pt-" + a.dataset.pt);
+  if (sec) sec.scrollIntoView({behavior: reduced() ? "auto" : "smooth", block: "start"});
+});
+$("points-list").addEventListener("click", e => {
+  const b = e.target.closest(".row");
+  if (!b) return;
+  const idx = SL.findIndex(x => x.n === Number(b.dataset.n));
+  setShown(idx, true);
+  go("today");
+});
+
+/* ---------- router ---------- */
+const VIEWS = ["today", "practice", "points"];
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+let pendingScroll = 0, current = "";
+function render(v){
+  current = v;
+  tabs.forEach(t => {
+    const on = t.dataset.v === v;
+    t.setAttribute("aria-selected", String(on));
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute("aria-controls")).hidden = !on;
+  });
+  if (v === "points" && pendingScroll) {
+    const row = document.querySelector(`.row[data-n="${pendingScroll}"]`);
+    pendingScroll = 0;
+    if (row) {
+      requestAnimationFrame(() => {
+        row.scrollIntoView({block: "center", behavior: "auto"});
+        try { row.focus({preventScroll: true}) } catch (e) {}
+      });
+      return;
+    }
+  }
+  pendingScroll = 0;
+  window.scrollTo(0, 0);
+}
+function go(v){
+  if (location.hash === "#" + v) { render(v); return }
+  try { location.hash = v } catch (e) { render(v) }
+  if (location.hash !== "#" + v) render(v);
+}
+addEventListener("hashchange", () => {
+  const h = location.hash.slice(1);
+  if (VIEWS.includes(h) && h !== current) render(h);
+  else if (VIEWS.includes(h) && pendingScroll) render(h);
+});
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => go(t.dataset.v));
+  t.addEventListener("keydown", e => {
+    let j = -1;
+    if (e.key === "ArrowRight") j = (i + 1) % tabs.length;
+    else if (e.key === "ArrowLeft") j = (i + tabs.length - 1) % tabs.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = tabs.length - 1;
+    if (j < 0) return;
+    e.preventDefault();
+    tabs[j].focus();
+    go(tabs[j].dataset.v);
+  });
+});
+try {
+  const ro = new ResizeObserver(() => root.style.setProperty("--tabs-h", $("tabbar").offsetHeight + "px"));
+  ro.observe($("tabbar"));
+} catch (e) {}
+
+/* ---------- Contemplation: bell ---------- */
+let ac = null;
+let sound = store.get("lojong.sound") !== "off";
+function audio(){
+  try {
+    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A() }
+    if (ac && ac.state === "suspended") ac.resume();
+  } catch (e) { ac = null }
+  return ac;
+}
+function strike(t0){
+  const m = ac.createGain();
+  m.gain.setValueAtTime(0.0001, t0);
+  m.gain.linearRampToValueAtTime(0.5, t0 + 0.02);
+  m.gain.exponentialRampToValueAtTime(0.0001, t0 + 7);
+  m.connect(ac.destination);
+  [[220, 1, 7], [543, .42, 5.2], [1012, .18, 3.4], [1580, .07, 2.2]].forEach(([f, lvl, dec]) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine"; o.frequency.value = f;
+    g.gain.setValueAtTime(lvl, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dec);
+    o.connect(g); g.connect(m);
+    o.start(t0); o.stop(t0 + 7.1);
+  });
+}
+function bell(times){
+  if (!sound) return;
+  try {
+    if (!audio()) return;
+    const t = ac.currentTime + 0.05;
+    for (let i = 0; i < times; i++) strike(t + i * 2.4);
+  } catch (e) {}
+}
+
+/* ---------- Contemplation: timer ---------- */
+let minutes = parseInt(store.get("lojong.minutes"), 10);
+if (!(minutes >= 1 && minutes <= 180)) minutes = 10;
+let duration = minutes * 60, remaining = duration, running = false, opened = false, endAt = 0, ticker = 0, editing = false;
+const C = 2 * Math.PI * 62;
+const arc = $("c-arc");
+arc.style.strokeDasharray = C.toFixed(2);
+const mss = s => Math.floor(s / 60) + ":" + pad(s % 60);
+const PLAY = "M8.2 5.2v13.6L19 12z", PAUSE = "M6.6 5.4h3.9v13.2H6.6zM13.5 5.4h3.9v13.2h-3.9z";
+function renderTimer(){
+  $("c-time").textContent = mss(remaining);
+  $("c-hint").textContent = running ? "sitting" : "tap to set";
+  $("c-readout").setAttribute("aria-label", `${mss(remaining)} remaining — change the sitting length`);
+  arc.style.strokeDashoffset = (C * (1 - remaining / duration)).toFixed(2);
+  const go = $("c-go"), lbl = running ? "Pause sitting" : opened ? "Resume sitting" : "Start sitting";
+  go.setAttribute("aria-label", lbl); go.title = lbl;
+  $("c-goglyph").setAttribute("d", running ? PAUSE : PLAY);
+  const rl = `Reset the clock to ${mss(duration)}`;
+  $("c-reset").setAttribute("aria-label", rl); $("c-reset").title = rl;
+  const b = $("c-bell"), bl = sound ? "Bell on — tap to silence" : "Bell off — tap to sound";
+  b.setAttribute("aria-pressed", String(sound)); b.setAttribute("aria-label", bl); b.title = bl;
+  $("c-bellstate").textContent = sound ? "Bell on" : "Bell off";
+}
+let lock = null;
+async function wake(){
+  try {
+    if (!running || document.hidden || !("wakeLock" in navigator) || lock) return;
+    lock = await navigator.wakeLock.request("screen");
+    lock.addEventListener("release", () => { lock = null });
+  } catch (e) { lock = null }
+}
+function unwake(){ try { if (lock) lock.release() } catch (e) {} lock = null }
+const status = t => { $("c-status").textContent = t };
+function startSit(){
+  if (!opened) { opened = true; bell(3) }
+  else if (sound) audio();
+  running = true;
+  endAt = Date.now() + remaining * 1000;
+  clearInterval(ticker);
+  ticker = setInterval(tick, 250);
+  document.body.classList.add("sitting");
+  wake();
+  status("Sitting.");
+  renderTimer();
+}
+function pauseSit(){
+  remaining = Math.max(1, Math.ceil((endAt - Date.now()) / 1000));
+  running = false;
+  clearInterval(ticker);
+  document.body.classList.remove("sitting");
+  unwake();
+  status("Paused at " + mss(remaining) + ".");
+  renderTimer();
+}
+function endSit(){
+  clearInterval(ticker);
+  running = false;
+  opened = false;
+  remaining = duration;
+  document.body.classList.remove("sitting");
+  unwake();
+  renderTimer();
+}
+function tick(){
+  if (!running) return;
+  const left = Math.ceil((endAt - Date.now()) / 1000);
+  if (left <= 0) { bell(1); endSit(); status("The sitting is over."); }
+  else if (left !== remaining) { remaining = left; renderTimer() }
+}
+$("c-go").addEventListener("click", () => { if (editing) commitEdit(); running ? pauseSit() : startSit() });
+$("c-reset").addEventListener("click", () => { if (editing) cancelEdit(); endSit(); status("Clock reset to " + mss(duration) + ".") });
+$("c-bell").addEventListener("click", () => {
+  sound = !sound;
+  store.set("lojong.sound", sound ? "on" : "off");
+  if (sound) audio();
+  renderTimer();
+});
+const minIn = $("c-min");
+function beginEdit(){
+  editing = true;
+  minIn.value = minutes;
+  $("c-readout").hidden = true; minIn.hidden = false; $("c-minlab").hidden = false;
+  minIn.focus(); try { minIn.select() } catch (e) {}
+}
+function closeEdit(){
+  editing = false;
+  minIn.hidden = true; $("c-minlab").hidden = true; $("c-readout").hidden = false;
+}
+function commitEdit(){
+  if (!editing) return;
+  let v = parseInt(minIn.value, 10);
+  closeEdit();
+  if (Number.isFinite(v)) {
+    v = Math.min(180, Math.max(1, v));
+    if (v !== minutes) {
+      minutes = v; duration = v * 60;
+      store.set("lojong.minutes", String(v));
+      endSit();
+      status("Sitting length " + v + " minutes.");
+    }
+  }
+  renderTimer();
+  $("c-readout").focus();
+}
+function cancelEdit(){ if (!editing) return; closeEdit(); renderTimer(); $("c-readout").focus() }
+$("c-readout").addEventListener("click", beginEdit);
+minIn.addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); commitEdit() }
+  else if (e.key === "Escape") { e.preventDefault(); cancelEdit() }
+});
+minIn.addEventListener("blur", () => { if (editing) commitEdit() });
+
+/* ---------- page lifecycle ---------- */
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { flush(); return }
+  if (running) { tick(); wake() }
+  const t = todayStr();
+  if (t !== today) {
+    today = t;
+    const was = todayIdx;
+    todayIdx = indexFor(start, today);
+    if (!drawn || shownIdx === todayIdx) setShown(todayIdx, false);
+    else if (was !== todayIdx) renderToday();
+  }
+});
+
+/* ---------- offline + install ---------- */
+try {
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}) });
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+} catch (e) {}
+
+/* ---------- boot ---------- */
+renderToday();
+renderTimer();
+const h0 = location.hash.slice(1);
+if (!VIEWS.includes(h0)) { try { history.replaceState(null, "", "#today") } catch (e) {} render("today") }
+else render(h0);
+}
+</script>
+</body>
+</html>
